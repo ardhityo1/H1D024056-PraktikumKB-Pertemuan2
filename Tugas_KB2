@@ -1,0 +1,38 @@
+import numpy as np
+import skfuzzy as fuzz
+from skfuzzy import control as ctrl
+
+
+suhu = ctrl.Antecedent(np.arange(0, 41, 1), 'suhu')            
+kelembapan = ctrl.Antecedent(np.arange(0, 101, 1), 'kelembapan') 
+kecepatan = ctrl.Consequent(np.arange(0, 101, 1), 'kecepatan')   
+
+suhu['dingin'] = fuzz.trimf(suhu.universe, [0, 0, 20])
+suhu['normal'] = fuzz.trimf(suhu.universe, [10, 20, 30])
+suhu['panas'] = fuzz.trimf(suhu.universe, [20, 40, 40])
+kelembapan['kering'] = fuzz.trimf(kelembapan.universe, [0, 0, 50])
+kelembapan['sedang'] = fuzz.trimf(kelembapan.universe, [25, 50, 75])
+kelembapan['basah'] = fuzz.trimf(kelembapan.universe, [50, 100, 100])
+kecepatan['lambat'] = fuzz.trimf(kecepatan.universe, [0, 0, 50])
+kecepatan['sedang'] = fuzz.trimf(kecepatan.universe, [25, 50, 75])
+kecepatan['cepat'] = fuzz.trimf(kecepatan.universe, [50, 100, 100])
+
+rule1 = ctrl.Rule(suhu['dingin'] & kelembapan['kering'], kecepatan['lambat'])
+
+rule2 = ctrl.Rule(suhu['normal'] & kelembapan['sedang'], kecepatan['sedang'])
+
+rule3 = ctrl.Rule(suhu['panas'] | kelembapan['basah'], kecepatan['cepat'])
+
+ 
+sistem_kontrol_kipas = ctrl.ControlSystem([rule1, rule2, rule3])
+simulasi_kipas = ctrl.ControlSystemSimulation(sistem_kontrol_kipas)
+
+
+input_suhu = 32       
+input_kelembapan = 80 
+
+simulasi_kipas.input['suhu'] = input_suhu
+simulasi_kipas.input['kelembapan'] = input_kelembapan
+simulasi_kipas.compute()
+print(f"Kondisi Lingkungan -> Suhu: {input_suhu}°C, Kelembapan: {input_kelembapan}%")
+print(f"Hasil Kecepatan Kipas: {simulasi_kipas.output['kecepatan']:.2f}")
